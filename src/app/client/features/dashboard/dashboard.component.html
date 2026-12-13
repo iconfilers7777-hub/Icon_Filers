@@ -3,43 +3,47 @@
   <!-- Greeting -->
   <section class="greeting-card">
     <div class="greeting-text">
+      <span class="eyebrow">Client Portal</span>
       <h2>Welcome back, {{ userName | titlecase }}!</h2>
       <p>Here’s what’s happening with your cases today.</p>
+    </div>
+    <div class="greeting-art" aria-hidden="true">
+      <mat-icon>dashboard</mat-icon>
     </div>
   </section>
 
   <!-- Stats row -->
   <section class="stats-row">
-    <div class="stat-card">
-      <div class="stat-header">
+    <div class="stat-card indigo">
+      <div class="stat-icon"><mat-icon>folder_open</mat-icon></div>
+      <div class="stat-info">
         <span class="label">Active Cases</span>
-        <mat-icon>folder_open</mat-icon>
+        <div class="stat-value">{{ stats.activeCases }}</div>
       </div>
-      <div class="stat-value">{{ stats.activeCases }}</div>
     </div>
 
-    <div class="stat-card">
-      <div class="stat-header">
+    <div class="stat-card amber">
+      <div class="stat-icon"><mat-icon>description</mat-icon></div>
+      <div class="stat-info">
         <span class="label">Pending Documents</span>
-        <mat-icon>description</mat-icon>
+        <div class="stat-value">{{ stats.pendingDocs }}</div>
       </div>
-      <div class="stat-value">{{ stats.pendingDocs }}</div>
     </div>
 
-    <div class="stat-card">
-      <div class="stat-header">
+    <div class="stat-card green">
+      <div class="stat-icon"><mat-icon>task_alt</mat-icon></div>
+      <div class="stat-info">
         <span class="label">Completed Tasks</span>
-        <mat-icon>task_alt</mat-icon>
+        <div class="stat-value">{{ stats.completedTasks }}</div>
       </div>
-      <div class="stat-value">{{ stats.completedTasks }}</div>
     </div>
 
-    <div class="stat-card warning">
-      <div class="stat-header">
+    <div class="stat-card red">
+      <div class="stat-icon"><mat-icon>warning_amber</mat-icon></div>
+      <div class="stat-info">
         <span class="label">Upcoming Deadlines</span>
-        <mat-icon>warning_amber</mat-icon>
+        <div class="stat-value">{{ stats.upcomingDeadlines }}</div>
       </div>
-      <div class="stat-value">{{ stats.upcomingDeadlines }}</div>
     </div>
   </section>
 
@@ -47,21 +51,25 @@
   <section class="middle-row">
     <div class="panel">
       <div class="panel-header">
+        <mat-icon>history</mat-icon>
         <h3>Recent Activity</h3>
       </div>
       <div class="panel-body empty-state" *ngIf="!recentActivity.length">
-        <mat-icon>history</mat-icon>
+        <div class="empty-icon"><mat-icon>history</mat-icon></div>
         <p>No recent activity</p>
+        <span>Updates on your cases will appear here.</span>
       </div>
     </div>
 
     <div class="panel">
       <div class="panel-header">
+        <mat-icon>event</mat-icon>
         <h3>Upcoming Deadlines</h3>
       </div>
       <div class="panel-body empty-state" *ngIf="!deadlines.length">
-        <mat-icon>event</mat-icon>
+        <div class="empty-icon"><mat-icon>event</mat-icon></div>
         <p>No upcoming deadlines</p>
+        <span>You’re all caught up.</span>
       </div>
     </div>
   </section>

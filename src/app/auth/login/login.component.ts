@@ -47,7 +47,9 @@ ngOnInit(): void {
 
     // Save user & role
     sessionStorage.setItem('user', JSON.stringify(user));
-    sessionStorage.setItem('role', user.role.toLowerCase());
+    // Same mapping as the normal login: backend "User" → 'team'
+    const appRole = this.authService.toAppRole(user.role);
+    sessionStorage.setItem('role', appRole);
 
     // 🔍 VERIFY STORAGE
     console.log(
@@ -62,14 +64,13 @@ ngOnInit(): void {
     // Clean URL
     window.history.replaceState({}, '', window.location.pathname);
 
-    // Optional redirect
-    if (user.role.toLowerCase() === 'admin') {
-      this.router.navigate(['/admin/dashboard']);
-    } else if (user.role.toLowerCase() === 'user') {
-      this.router.navigate(['/teams/dashboard']);
-    } else {
-      this.router.navigate(['/client/dashboard']);
-    }
+    this.router.navigateByUrl(this.authService.homeUrl(appRole));
+    return;
+  }
+
+  // Already logged in → go straight to the user's dashboard
+  if (this.authService.getToken() && this.authService.getRole()) {
+    this.router.navigateByUrl(this.authService.homeUrl(this.authService.getRole()));
   }
 }
 
@@ -102,38 +103,12 @@ ngOnInit(): void {
           // sessionStorage.setItem('role', appRole);
 
 
-          // 🔹 Backend roles → frontend roles
-          const backendRole = (res.user.role || '').trim().toLowerCase(); // "admin" | "user" | "client"
-          let appRole: string;
-
-          switch (backendRole) {
-            case 'admin':
-              appRole = 'admin';
-              break;
-
-            case 'user':        // backend "User" = TEAM
-              appRole = 'team';
-              break;
-
-            case 'client':      // backend "Client" = CLIENT
-              appRole = 'client';
-              break;
-
-            default:
-              appRole = 'client';
-          }
-
-
+          // 🔹 Backend roles → frontend roles ("Admin" → admin, "User" → team, "Client"/other → client)
+          const appRole = this.authService.toAppRole(res.user.role);
           sessionStorage.setItem('role', appRole);
 
           // 🔹 Redirect by *normalized* role
-          if (appRole === 'admin') {
-            this.router.navigate(['/admin/dashboard']);
-          } else if (appRole === 'team') {
-            this.router.navigate(['/teams/dashboard']);
-          } else {
-            this.router.navigate(['/client/dashboard']);
-          }
+          this.router.navigateByUrl(this.authService.homeUrl(appRole));
         },
         error: (err) => {
           this.errorMessage = err.error?.message || 'Login failed';

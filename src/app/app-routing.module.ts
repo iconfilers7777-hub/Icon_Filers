@@ -1,6 +1,7 @@
 import { NgModule } from '@angular/core';
 import { RouterModule, Routes } from '@angular/router';
 import { LayoutComponent } from './layout/layout/layout.component';
+import { authGuard } from './core/guards/auth.guard';
 
 const routes: Routes = [
   // Redirect to login when opening the app
@@ -20,16 +21,22 @@ const routes: Routes = [
     children: [
       {
         path: 'admin',
+        canActivate: [authGuard],
+        data: { role: 'admin' },
         loadChildren: () =>
           import('./features/admin/admin.module').then(m => m.AdminModule)
       },
       {
         path: 'client',
+        canActivate: [authGuard],
+        data: { role: 'client' },
         loadChildren: () =>
           import('./client/client.module').then(m => m.ClientModule)
       },
       {
         path: 'teams',
+        canActivate: [authGuard],
+        data: { role: 'team' },
         loadChildren: () =>
           import('./teams/teams/teams.module').then(m => m.TeamsModule)
       }

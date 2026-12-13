@@ -111,14 +111,7 @@ private adminMenu(): MenuItem[] {
   }
 
   goHome() {
-    const role = this.authService.getRole();
-    if (role === 'admin') {
-      this.router.navigateByUrl('/admin/dashboard');
-    } else if (role === 'team') {
-      this.router.navigateByUrl('/teams/dashboard');
-    } else {
-      this.router.navigateByUrl('/client/dashboard');
-    }
+    this.router.navigateByUrl(this.authService.homeUrl(this.authService.getRole()));
     this.navigate.emit();
   }
 }

@@ -59,6 +59,23 @@ export class AuthService {
     return sessionStorage.getItem('role');
   }
 
+  /** Backend role ("Admin" | "User" | "Client") → app role ('admin' | 'team' | 'client'). */
+  toAppRole(backendRole: string | null | undefined): 'admin' | 'team' | 'client' {
+    switch ((backendRole || '').trim().toLowerCase()) {
+      case 'admin': return 'admin';
+      case 'user':
+      case 'team': return 'team';   // backend "User" = TEAM
+      default: return 'client';
+    }
+  }
+
+  /** Landing page for an app role. */
+  homeUrl(role: string | null): string {
+    if (role === 'admin') return '/admin/dashboard';
+    if (role === 'team') return '/teams/dashboard';
+    return '/client/dashboard';
+  }
+
   getUser(): User | null {
     const raw = sessionStorage.getItem('user');
     return raw ? JSON.parse(raw) : null;

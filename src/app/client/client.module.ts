@@ -15,6 +15,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatCardModule } from "@angular/material/card";
+import { MatButtonModule } from "@angular/material/button";
 import { ClientDocumentsComponent } from './features/client-documents/client-documents.component';
 
 
@@ -39,7 +40,8 @@ import { ClientDocumentsComponent } from './features/client-documents/client-doc
     MatSnackBarModule,
     MatProgressSpinnerModule,
     ReactiveFormsModule,
-    MatCardModule
+    MatCardModule,
+    MatButtonModule
 ]
 })
 export class ClientModule { }
