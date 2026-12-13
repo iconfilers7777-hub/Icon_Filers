@@ -42,6 +42,8 @@ export class TopbarComponent implements OnInit {
 
   logout() {
     this.authService.logout();
-    this.router.navigate(['/login']);
+    // Full reload (not router.navigate) so in-memory state from root services
+    // (selected client, cached teams, etc.) can't leak into the next user's session.
+    window.location.replace('/login');
   }
 }

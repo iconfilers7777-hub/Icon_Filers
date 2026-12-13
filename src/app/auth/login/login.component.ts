@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { FormBuilder, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../auth.service';
 import { finalize } from 'rxjs/operators';
 
@@ -22,50 +22,41 @@ export class LoginComponent implements OnInit {
   constructor(
     private fb: FormBuilder,
     private router: Router,
+    private route: ActivatedRoute,
     private authService: AuthService
   ) { }
 
 ngOnInit(): void {
-  const params = new URLSearchParams(window.location.search);
-
-  const token = params.get('token');
-  const userParam = params.get('user');
-
-  // 🔍 CONSOLE RAW VALUES
-  console.log('🔑 Token from URL:', token);
-  console.log('👤 Encoded user from URL:', userParam);
+  // Website login hand-off. Preferred: /login#token=...&user=... (fragment is never sent to
+  // servers/Referer). Also accepted: ?token=&user= (older website builds; the route guard
+  // forwards these here when the website redirects straight to a dashboard).
+  // Read the RAW hash: Angular's snapshot.fragment is already decodeURIComponent'd,
+  // which would break values containing & = % (e.g. in names/emails).
+  const frag = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+  const query = this.route.snapshot.queryParamMap;
+  const token = frag.get('token') || query.get('token');
+  const userParam = frag.get('user') || query.get('user');
 
   if (token && userParam) {
-    // Save token
-    sessionStorage.setItem('token', token);
+    let user: any = null;
+    try {
+      user = JSON.parse(userParam);
+    } catch {
+      try { user = JSON.parse(decodeURIComponent(userParam)); } catch { user = null; }
+    }
 
-    // Decode + parse user
-    const user = JSON.parse(decodeURIComponent(userParam));
+    if (user) {
+      sessionStorage.setItem('token', token);
+      sessionStorage.setItem('user', JSON.stringify(user));
+      // Same mapping as the normal login: "Admin" → admin, "User" → team, "Client" → client
+      const appRole = this.authService.toAppRole(user.role);
+      sessionStorage.setItem('role', appRole);
 
-    // 🔍 CONSOLE PARSED USER
-    console.log('✅ Parsed user object:', user);
-
-    // Save user & role
-    sessionStorage.setItem('user', JSON.stringify(user));
-    // Same mapping as the normal login: backend "User" → 'team'
-    const appRole = this.authService.toAppRole(user.role);
-    sessionStorage.setItem('role', appRole);
-
-    // 🔍 VERIFY STORAGE
-    console.log(
-      '📦 SessionStorage user:',
-      JSON.parse(sessionStorage.getItem('user')!)
-    );
-    console.log(
-      '📦 SessionStorage role:',
-      sessionStorage.getItem('role')
-    );
-
-    // Clean URL
-    window.history.replaceState({}, '', window.location.pathname);
-
-    this.router.navigateByUrl(this.authService.homeUrl(appRole));
-    return;
+      // replaceUrl removes the token from the address bar / history
+      this.router.navigateByUrl(this.authService.homeUrl(appRole), { replaceUrl: true });
+      return;
+    }
+    this.errorMessage = 'Login link is invalid. Please log in again.';
   }
 
   // Already logged in → go straight to the user's dashboard

@@ -11,8 +11,10 @@ export const authGuard: CanActivateFn = (route) => {
   const auth = inject(AuthService);
   const router = inject(Router);
 
-  if (!auth.getToken()) {
-    return router.createUrlTree(['/login']);
+  const handOff = route.queryParams?.['token'] && route.queryParams?.['user'];
+  if (!auth.getToken() || handOff) {
+    // Keep ?token=&user= from the website login hand-off so LoginComponent can store them
+    return router.createUrlTree(['/login'], { queryParams: route.queryParams });
   }
 
   const requiredRole = route.data?.['role'];
