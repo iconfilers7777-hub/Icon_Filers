@@ -32,15 +32,6 @@ export class AuthService {
     );
   }
 
-  // ✅ ADD THIS METHOD
-  getMe(): Observable<User> {
-    const headers = this.getAuthHeaders();
-    return this.http.get<User>(
-      `${this.baseUrl}/api/Auth/me`,
-       { headers: this.getAuthHeaders() }
-    );
-  }
-
   getToken(): string | null {
     return sessionStorage.getItem('token');
   }

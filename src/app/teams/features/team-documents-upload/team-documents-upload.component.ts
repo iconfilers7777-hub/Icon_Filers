@@ -104,12 +104,18 @@ ngOnInit(): void {
      return;
    }
  
-   const url = `${this.api}/clients/${this.clientId}/documents`;
+   // Backend route: GET /clients/{clientId}/documents/list → [{ id, filePath, documentType, uploadedAt }]
+   const url = `${this.api}/clients/${this.clientId}/documents/list`;
    console.log('[DocumentsComponent] loadDocuments → GET', url);
- 
-   this.http.get<ClientDocument[]>(url, this.authOptions()).subscribe({
+
+   this.http.get<any[]>(url, this.authOptions()).subscribe({
      next: (docs) => {
-       this.documents = docs || [];
+       this.documents = (docs || []).map(d => ({
+         id: d.id,
+         fileName: d.fileName || (d.filePath || '').split('/').pop() || '',
+         documentType: d.documentType || '',
+         uploadedAt: d.uploadedAt
+       }));
        this.applyFilter();
      },
      error: (err) => {
@@ -129,8 +135,8 @@ ngOnInit(): void {
      }
      this.filteredDocuments = this.documents.filter(
        (d) =>
-         d.fileName.toLowerCase().includes(term) ||
-         d.documentType.toLowerCase().includes(term)
+         (d.fileName || '').toLowerCase().includes(term) ||
+         (d.documentType || '').toLowerCase().includes(term)
      );
    }
  
@@ -217,8 +223,12 @@ ngOnInit(): void {
  
    /* ---------- Download ---------- */
    download(doc: ClientDocument): void {
-     const url = `${this.api}/clients/${this.clientId}/documents/${doc.id}`;
-     this.http.get(url, { responseType: 'blob' }).subscribe({
+     // Backend route: GET /clients/{clientId}/documents/DownloadClientDocument?fileName=...
+     const url =
+       `${this.api}/clients/${this.clientId}/documents/DownloadClientDocument` +
+       `?fileName=${encodeURIComponent(doc.fileName)}`;
+     this.http.get(url, { ...this.authOptions(), responseType: 'blob' }).subscribe({
+       error: (err) => console.error('[DocumentsComponent] download ERROR', err),
        next: (blob) => {
          const downloadUrl = window.URL.createObjectURL(blob);
          const a = document.createElement('a');

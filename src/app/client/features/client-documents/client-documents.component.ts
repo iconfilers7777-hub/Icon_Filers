@@ -76,12 +76,32 @@ export class ClientDocumentsComponent implements OnInit {
       return;
     }
 
-    // ✅ user.id is GUID (string)
-    this.clientId = String(user.id);
     this.clientName = [user.firstName, user.lastName].filter(Boolean).join(' ');
-
     this.loadDocumentTypes();
-    this.loadDocuments();
+
+    // The login user id is not necessarily the Client record id.
+    // Resolve the real client id via GET /Clients/by-email/{email}/details,
+    // falling back to the user id if the lookup fails.
+    const fallbackId = String(user.id);
+    if (!user.email) {
+      this.clientId = fallbackId;
+      this.loadDocuments();
+      return;
+    }
+
+    const url = `${this.api}/Clients/by-email/${encodeURIComponent(user.email)}/details`;
+    this.http.get<any>(url, this.authOptions()).subscribe({
+      next: res => {
+        const c = res?.client ?? res?.data ?? res ?? {};
+        this.clientId = String(c.id ?? c.clientId ?? fallbackId);
+        this.loadDocuments();
+      },
+      error: err => {
+        console.warn('[ClientDocuments] by-email lookup failed, using user id', err);
+        this.clientId = fallbackId;
+        this.loadDocuments();
+      }
+    });
   }
 
   /* ===============================
@@ -104,11 +124,17 @@ export class ClientDocumentsComponent implements OnInit {
   loadDocuments(): void {
     if (!this.clientId) return;
 
-    const url = `${this.api}/clients/${this.clientId}/documents`;
+    // Backend route: GET /clients/{clientId}/documents/list → [{ id, filePath, documentType, uploadedAt }]
+    const url = `${this.api}/clients/${this.clientId}/documents/list`;
 
-    this.http.get<ClientDocument[]>(url, this.authOptions()).subscribe({
+    this.http.get<any[]>(url, this.authOptions()).subscribe({
       next: docs => {
-        this.documents = docs || [];
+        this.documents = (docs || []).map(d => ({
+          id: d.id,
+          fileName: d.fileName || (d.filePath || '').split('/').pop() || '',
+          documentType: d.documentType || '',
+          uploadedAt: d.uploadedAt
+        }));
         this.applyFilter();
       },
       error: err => {
@@ -127,8 +153,8 @@ export class ClientDocumentsComponent implements OnInit {
     this.filteredDocuments = !term
       ? this.documents
       : this.documents.filter(d =>
-          d.fileName.toLowerCase().includes(term) ||
-          d.documentType.toLowerCase().includes(term)
+          (d.fileName || '').toLowerCase().includes(term) ||
+          (d.documentType || '').toLowerCase().includes(term)
         );
   }
 
@@ -218,17 +244,24 @@ upload(): void {
      DOWNLOAD
      =============================== */
   download(doc: ClientDocument): void {
-    const url = `${this.api}/clients/${this.clientId}/documents/${doc.id}`;
+    // Backend route: GET /clients/{clientId}/documents/DownloadClientDocument?fileName=...
+    const url =
+      `${this.api}/clients/${this.clientId}/documents/DownloadClientDocument` +
+      `?fileName=${encodeURIComponent(doc.fileName)}`;
 
     this.http.get(url, {
-      responseType: 'blob',
-      ...this.authOptions()
-    }).subscribe(blob => {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = doc.fileName;
-      a.click();
-      URL.revokeObjectURL(a.href);
+      ...this.authOptions(),
+      responseType: 'blob'
+    }).subscribe({
+      next: blob => {
+        const objectUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = objectUrl;
+        a.download = doc.fileName;
+        a.click();
+        URL.revokeObjectURL(objectUrl);
+      },
+      error: err => console.error('[ClientDocuments] Download error', err)
     });
   }
 

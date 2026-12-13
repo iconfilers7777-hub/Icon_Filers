@@ -49,15 +49,6 @@ getClientDetails(id: string) {
 }
 
 
-  /* ==================== GET BY ID ==================== */
-  getClient(id: string | number): Observable<Client> {
-    return this.http.get<any>(`${this.baseUrl}/${id}`, {
-      headers: this.auth.getAuthHeaders()
-    }).pipe(
-      map(i => this.normalize(i))
-    );
-  }
-
   /* ==================== CREATE ==================== */
   createClient(payload: any): Observable<any> {
     return this.http.post(
@@ -76,7 +67,7 @@ updateClient(
     phone?: string;
     address?: string;
     status?: string;
-    assignedUserId?: string; // 👈 ADD THIS
+    assignedTo?: string; // Swagger UpdateClientDto field
   }
 ): Observable<any> {
   return this.http.patch(
@@ -94,36 +85,6 @@ updateClient(
       { headers: this.auth.getAuthHeaders() }
     );
   }
-
-  /* ==================== PAGED ==================== */
-  getClientsPaged(
-    page = 1,
-    pageSize = 25,
-    search = ''
-  ): Observable<{ items: Client[]; total: number }> {
-
-    let params = new HttpParams()
-      .set('page', String(page))
-      .set('pageSize', String(pageSize));
-
-    if (search) params = params.set('search', search);
-
-    return this.http.get<{ items: any[]; total: number }>(
-      `${this.baseUrl}/paged`,
-      {
-        headers: this.auth.getAuthHeaders(),
-        params
-      }
-    ).pipe(
-      map(r => ({
-        items: (r.items || []).map(i => this.normalize(i)),
-        total: r.total ?? 0
-      }))
-    );
-  }
-
-
-
 
 getUsers() {
   return this.http.get<any[]>(
