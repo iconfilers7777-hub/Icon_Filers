@@ -22,6 +22,9 @@ export class ClientDocumentsComponent implements OnInit {
      =============================== */
   clientId!: string;        // GUID
   clientName = '';
+  clientEmail = '';
+  uploadMessage = '';
+  uploadError = '';
 
   private api = environment.apiBaseUrl; // https://iconfilers.club/IconFilers/api
 
@@ -71,10 +74,12 @@ export class ClientDocumentsComponent implements OnInit {
 
     console.log('[ClientDocuments] user:', user);
 
-    if (!user || !user.id) {
-      console.error('[ClientDocuments] Client ID missing');
+    if (!user || (!user.id && !user.email)) {
+      console.error('[ClientDocuments] Logged-in user missing');
+      this.uploadError = 'Your session is missing user details. Please log in again.';
       return;
     }
+    this.clientEmail = user.email || '';
 
     this.clientName = [user.firstName, user.lastName].filter(Boolean).join(' ');
     this.loadDocumentTypes();
@@ -82,7 +87,7 @@ export class ClientDocumentsComponent implements OnInit {
     // The login user id is not necessarily the Client record id.
     // Resolve the real client id via GET /Clients/by-email/{email}/details,
     // falling back to the user id if the lookup fails.
-    const fallbackId = String(user.id);
+    const fallbackId = user.id ? String(user.id) : '';
     if (!user.email) {
       this.clientId = fallbackId;
       this.loadDocuments();
@@ -92,8 +97,9 @@ export class ClientDocumentsComponent implements OnInit {
     const url = `${this.api}/Clients/by-email/${encodeURIComponent(user.email)}/details`;
     this.http.get<any>(url, this.authOptions()).subscribe({
       next: res => {
-        const c = res?.client ?? res?.data ?? res ?? {};
-        this.clientId = String(c.id ?? c.clientId ?? fallbackId);
+        const c = res?.client ?? res?.clientDetails ?? res?.data ?? res ?? {};
+        const id = c.id ?? c.clientId ?? c.Id ?? c.ClientId;
+        this.clientId = id ? String(id) : fallbackId;
         this.loadDocuments();
       },
       error: err => {
@@ -122,14 +128,17 @@ export class ClientDocumentsComponent implements OnInit {
      LOAD CLIENT DOCUMENTS
      =============================== */
   loadDocuments(): void {
-    if (!this.clientId) return;
-
-    // Backend route: GET /clients/{clientId}/documents/list → [{ id, filePath, documentType, uploadedAt }]
-    const url = `${this.api}/clients/${this.clientId}/documents/list`;
+    // Prefer the email-based route (no client-id lookup needed):
+    // GET /clients/by-email/{email}/documents/list → [{ id, filePath, documentType, uploadedAt }]
+    const url = this.clientEmail
+      ? `${this.api}/clients/by-email/${encodeURIComponent(this.clientEmail)}/documents/list`
+      : this.clientId ? `${this.api}/clients/${this.clientId}/documents/list` : '';
+    if (!url) return;
 
     this.http.get<any[]>(url, this.authOptions()).subscribe({
       next: docs => {
-        this.documents = (docs || []).map(d => ({
+        const list = Array.isArray(docs) ? docs : ((docs as any)?.documents ?? (docs as any)?.data ?? []);
+        this.documents = list.map((d: any) => ({
           id: d.id,
           fileName: d.fileName || (d.filePath || '').split('/').pop() || '',
           documentType: d.documentType || '',
@@ -165,6 +174,7 @@ export class ClientDocumentsComponent implements OnInit {
     const input = event.target as HTMLInputElement;
     const files = input.files ? Array.from(input.files) : [];
     this.selectedFiles = [...this.selectedFiles, ...files];
+    input.value = ''; // allow re-selecting the same file
   }
 
   onDragOver(e: DragEvent) {
@@ -202,42 +212,50 @@ export class ClientDocumentsComponent implements OnInit {
      UPLOAD DOCUMENTS (POST)
      =============================== */
 upload(): void {
-  if (this.uploading) return;
+    if (this.uploading) return;
+    this.uploadMessage = this.uploadError = '';
 
-  if (!this.clientId || !this.documentType || !this.selectedFiles.length) {
-    return;
-  }
-
-  this.uploading = true;
-
-  const formData = new FormData();
-
-  // ✅ files
-  this.selectedFiles.forEach(file => {
-    formData.append('files', file, file.name);
-  });
-
-  // ✅ required fields
-  formData.append('documentType', this.documentType);
-
-  // 🔥 IMPORTANT: SEND clientId IN BODY
-  formData.append('clientId', this.clientId);
-
-  const url = `${this.api}/clients/${this.clientId}/documents`;
-
-  this.http.post(url, formData, this.authOptions(true)).subscribe({
-    next: () => {
-      this.uploading = false;
-      this.selectedFiles = [];
-      this.documentType = '';
-      this.loadDocuments();
-    },
-    error: err => {
-      this.uploading = false;
-      console.error('[ClientDocuments] upload ERROR', err);
+    if (!this.documentType || !this.selectedFiles.length) {
+      this.uploadError = 'Choose a document type and at least one file.';
+      return;
     }
-  });
-}
+
+    // POST /clients/by-email/{email}/documents (multipart: files[], documentType)
+    // Fallback: POST /clients/{clientId}/documents
+    const url = this.clientEmail
+      ? `${this.api}/clients/by-email/${encodeURIComponent(this.clientEmail)}/documents`
+      : this.clientId ? `${this.api}/clients/${this.clientId}/documents` : '';
+    if (!url) {
+      this.uploadError = 'Could not identify your client account. Please log in again.';
+      return;
+    }
+
+    const formData = new FormData();
+    this.selectedFiles.forEach(file => formData.append('files', file, file.name));
+    formData.append('documentType', this.documentType);
+
+    this.uploading = true;
+    this.http.post(url, formData, this.authOptions(true)).subscribe({
+      next: () => {
+        const n = this.selectedFiles.length;
+        this.uploading = false;
+        this.selectedFiles = [];
+        this.documentType = '';
+        this.uploadMessage = `${n} file${n > 1 ? 's' : ''} uploaded successfully.`;
+        this.loadDocuments();
+      },
+      error: err => {
+        this.uploading = false;
+        console.error('[ClientDocuments] upload ERROR', err);
+        const e = err?.error;
+        this.uploadError =
+          (typeof e === 'string' && e) || e?.message || e?.title ||
+          (err?.status === 401 ? 'Your session has expired. Please log in again.'
+            : err?.status === 413 ? 'File is too large.'
+            : 'Upload failed. Please try again.');
+      }
+    });
+  }
 
 
   /* ===============================

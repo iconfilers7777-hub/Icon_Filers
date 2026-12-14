@@ -65,34 +65,8 @@ export class LeadService {
     return this.http.get<string[]>(url, this.httpOptions());
   }
 
-  // JSON import endpoint
-  importParsed(leads: any[]): Observable<any> {
-    const url = this.buildUrl('Clients/ImportParsed');
-    return this.http.post<any>(url, leads, this.httpOptions());
-  }
-
-  // Excel upload fallback endpoint
-uploadExcel(file: File): Observable<HttpResponse<any>> {
-  const form = new FormData();
-  form.append('file', file, file.name);
-
-  const options = this.httpOptions(true);
-  const url = this.buildUrl('Clients/upload-excel');
-  console.log('⤴️ Upload to', url);
-  console.log('⤴️ Headers for upload:', options);
-
-  // return full HttpResponse
-  return this.http.post<any>(url, form, { ...options, observe: 'response' as const });
-}
-
-
-  /** Optional existing API, keep if you still use it somewhere */
-  uploadLeads(file: File): Observable<Lead[]> {
-    const form = new FormData();
-    form.append('file', file, file.name);
-    const url = this.buildUrl('Clients/UploadLeads');
-    return this.http.post<Lead[]>(url, form, this.httpOptions(true));
-  }
+  // Note: Clients/ImportParsed, Clients/upload-excel and Clients/UploadLeads are not in the
+  // backend Swagger, so they were removed. Leads are saved via ClientAssignment/add-bulk.
 
   /**
    * Fetch teams (uses ManageTeams endpoint like your screenshot)

@@ -1,5 +1,5 @@
 import { SelectionModel } from '@angular/cdk/collections';
-import { HttpClient, HttpRequest } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 import { MatTableDataSource } from '@angular/material/table';
 import { environment } from '../../../../src/environment/environment';
@@ -192,42 +192,32 @@ loadAssignUsers(): void {
       return;
     }
 
+    // Swagger defines Clients/SearchByLetters as a GET with a JSON body, which browsers
+    // cannot send. Search the leads from Get-uploaded-clients on the client instead.
     this.loading = true;
-    const body = { searchText: trimmed };
-
-    const req = new HttpRequest(
-      'GET',
-      `${environment.apiBaseUrl}/Clients/SearchByLetters`,
-      body,
-      { responseType: 'json' }
-    );
-
-    this.http.request<any>(req).subscribe({
-      next: (event: any) => {
-        if (!event || !event.body) return;
-        const res = event.body;
+    const term = trimmed.toLowerCase();
+    this.leadService.getLeads().subscribe({
+      next: (res) => {
         const items = Array.isArray(res) ? res : (res?.items ?? res?.data ?? []);
-        this.total = typeof res?.total === 'number' ? res.total : (Array.isArray(res) ? res.length : items.length);
-
-        if (!items || items.length === 0) {
-          this.dataSource.data = [];
-          this.loading = false;
-          this.showBanner('⚠️ No matching leads found');
-          return;
-        }
-
-        this.dataSource.data = (items ?? []).map((item: any) => ({
+        const rows = (items ?? []).map((item: any) => ({
           id: item.id ?? item.clientId ?? undefined,
-          name: item.name || '',
-          email: item.email || '',
-          phone1: item.contact || item.phone || '',
-          phone2: item.contact2 || item.phone2 || '',
-          status: item.status || 'N/A',
-          team: item.team || 'UNASSIGNED'
+          name: item.name ?? '',
+          email: item.email ?? '',
+          phone1: item.contact ?? item.phone ?? '',
+          phone2: item.contact2 ?? item.phone2 ?? '',
+          status: item.status ?? 'N/A',
+          team: item.team ?? 'UNASSIGNED',
         }));
-
+        const matches = rows.filter((r: any) =>
+          [r.name, r.email, r.phone1, r.phone2].some(v => String(v || '').toLowerCase().includes(term))
+        );
+        this.dataSource.data = matches;
+        this.total = matches.length;
+        this.applyFilter();
         this.loading = false;
-        this.showBanner(`🔍 Showing ${this.dataSource.data.length} search result${this.dataSource.data.length > 1 ? 's' : ''}`);
+        this.showBanner(matches.length
+          ? `🔍 Showing ${matches.length} search result${matches.length > 1 ? 's' : ''}`
+          : '⚠️ No matching leads found');
       },
       error: (err) => {
         this.loading = false;
@@ -319,30 +309,12 @@ loadAssignUsers(): void {
         this.total = previewData.length;
         this.applyFilter();
 
-        // 🔥 Real upload – just send the file to /Clients/upload-excel via service
-        this.leadService.uploadExcel(file).subscribe({
-          next: (resp) => {
-            console.log('Upload full response:', resp);
-
-            if (resp.status === 204) {
-              this.showBanner('Upload completed successfully');
-            } else if (resp.status >= 200 && resp.status < 300) {
-              this.showBanner('Upload succeeded');
-            } else {
-              this.showBanner('Upload returned an unexpected status', true);
-            }
-            // ✅ STOP LOADER
-            this.loading = false;
-            // ✅ Reload latest leads from server
-            this.refreshTableData();
-          },
-          error: (err) => {
-            console.error('Upload error:', err);
-            this.showBanner('❌ Upload failed (network/server error)', true);
-            // ✅ STOP LOADER ON ERROR
-            this.loading = false;
-          }
-        });
+        // The backend has no Excel-upload endpoint (Clients/upload-excel is not in Swagger).
+        // Leads are saved through POST ClientAssignment/add-bulk: keep the parsed rows
+        // as a preview and let the admin select them and assign them to a user.
+        this.selection.clear();
+        this.loading = false;
+        this.showBanner(`📄 ${previewData.length} leads loaded from file — select rows and use Assign to save them`);
       } catch (err) {
         console.error('Parse error', err);
         this.showBanner('❌ Failed to parse file', true);

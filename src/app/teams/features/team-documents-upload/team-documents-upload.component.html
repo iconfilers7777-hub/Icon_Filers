@@ -105,7 +105,7 @@
             <td>{{ d.uploadedAt | date:'short' }}</td>
             <td class="actions">
               <button (click)="download(d)">⬇</button>
-              <button (click)="delete(d)">🗑</button>
+            <!-- Delete removed: backend Swagger has no delete endpoint for this. Re-add when it exists. -->
             </td>
           </tr>
         </table>

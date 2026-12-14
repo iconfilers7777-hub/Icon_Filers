@@ -1,109 +1,126 @@
+$ink: #0f172a;
+$muted: #64748b;
+$brand: #6366f1;
+
+%avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(135deg, #4f46e5, #8b5cf6);
+}
+
 .topbar {
   position: sticky;
   top: 0;
   z-index: 1200;
   height: 64px;
-
-  /* Glassmorphism */
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(10px);
-
-  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
-
   display: flex;
   align-items: center;
+  gap: 8px;
   padding: 0 16px;
+  background: rgba(255, 255, 255, .92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid #e2e8f0;
 
-  .menu-btn {
-    margin-right: 16px;
-    mat-icon {
-      color: #374151;
-      transition: transform 0.2s ease;
-    }
-    &:hover mat-icon {
-      transform: scale(1.1);
-      color: #1976d2;
-    }
+  @media (max-width: 600px) { height: 56px; padding: 0 8px; }
+
+  .menu-btn mat-icon,
+  .notif-btn mat-icon { color: #334155; }
+
+  .spacer { flex: 1 1 auto; }
+}
+
+.user-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px 4px 4px;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  background: #fff;
+  cursor: pointer;
+  font: inherit;
+  transition: background .15s, border-color .15s;
+
+  &:hover { background: #f8fafc; border-color: #c7d2fe; }
+
+  .avatar { @extend %avatar; }
+
+  .user-text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.15;
+    max-width: 160px;
   }
 
-  .search-wrap {
-    flex: 0 1 420px;
-
-    .search-field {
-      width: 100%;
-      margin: 0;
-
-      ::ng-deep .mat-form-field-outline {
-        border-radius: 12px;
-      }
-    }
+  .username {
+    font-size: 14px;
+    font-weight: 600;
+    color: $ink;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
   }
 
-  .spacer {
-    flex: 0.9 0 0;
+  .role { font-size: 11px; color: $muted; }
+  .chevron { color: $muted; font-size: 20px; width: 20px; height: 20px; }
+
+  // Phones: avatar + chevron only
+  @media (max-width: 600px) {
+    padding: 3px;
+    gap: 2px;
+    .user-text { display: none; }
   }
+}
 
-  .team-select {
-    width: 180px;
-    margin: 0 12px;
+/* Dropdown panel (rendered in an overlay) */
+::ng-deep .user-menu-panel {
+  min-width: 260px !important;
+  border-radius: 14px !important;
 
-    ::ng-deep .mat-form-field-outline {
-      border-radius: 12px;
-    }
-    ::ng-deep .mat-select-arrow {
-      color: #374151;
-    }
-  }
-
-  .notif-btn {
-    position: relative;
-    margin-right: 12px;
-
-    mat-icon {
-      color: #374151;
-    }
-
-    ::ng-deep .mat-badge-content {
-      background-color: #ef4444;
-      font-size: 11px;
-      font-weight: 600;
-      padding: 2px 6px;
-      border-radius: 12px;
-      top: -6px;
-      right: -6px;
-    }
-  }
-
-  .user-btn {
+  .menu-head {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 6px 12px;
-    background: #f3f4f6;
-    transition: background 0.2s ease;
+    gap: 12px;
+    padding: 14px 16px;
+    cursor: default;
+  }
 
-    &:hover {
-      background: #e5e7eb;
-    }
+  .avatar.lg { @extend %avatar; width: 44px; height: 44px; font-size: 16px; }
 
-    .avatar {
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      object-fit: cover;
-      border: 2px solid #e5e7eb;
-      margin-right: 10px;
-    }
-
-    .username {
-      font-weight: 600;
-      color: #111827;
-    }
-
-    mat-icon {
-      font-size: 20px;
-      color: #374151;
+  .menu-id {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    strong { color: $ink; font-size: 14px; }
+    small {
+      color: $muted;
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
   }
+
+  .role-chip {
+    align-self: flex-start;
+    margin-top: 6px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #4338ca;
+    background: #eef2ff;
+  }
+
+  .mat-mdc-menu-item mat-icon { color: $brand; }
+  .logout-item, .logout-item mat-icon { color: #dc2626; }
 }

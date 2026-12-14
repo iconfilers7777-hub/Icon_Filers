@@ -1,23 +1,40 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { environment } from 'src/environment/environment';
+import { Kpi, asList, statusKpis } from 'src/app/core/utils/dashboard-kpis';
 
+/** Client KPIs computed from GET /Clients (ClientDto: status, assignedTo). */
 @Component({
   selector: 'app-dashboard-clients',
   templateUrl: './dashboard-clients.component.html',
   styleUrls: ['./dashboard-clients.component.scss']
 })
-export class DashboardClientsComponent {
+export class DashboardClientsComponent implements OnInit {
+  stats: (Kpi & { color: string })[] = [];
+  loading = true;
+  error = '';
 
-  stats = [
-    { label: 'New Clients', value: 621, icon: 'person_add', color: 'primary' },
-    { label: 'Existing Clients', value: 2258, icon: 'groups', color: 'accent' },
-    { label: 'Documents Pending', value: 0, icon: 'description', color: 'warn' },
-    { label: 'Paid Clients', value: 248, icon: 'payments', color: 'primary' },
-    { label: 'Voice Mail', value: 71, icon: 'voicemail', color: 'accent' },
-    { label: 'Preparation Pending', value: 0, icon: 'pending_actions', color: 'warn' },
-    { label: 'Pending Amount', value: 150, icon: 'attach_money', color: 'warn' },
-    { label: 'Payment Pending Clients', value: 0, icon: 'hourglass_empty', color: 'accent' },
-    { label: 'Partial Payment Clients', value: 0, icon: 'account_balance_wallet', color: 'primary' },
-    { label: 'Partial Amount', value: 0, icon: 'money_off', color: 'warn' },
-    { label: 'Completed', value: 0, icon: 'done_all', color: 'primary' }
-  ];
+  constructor(private http: HttpClient) {}
+
+  ngOnInit(): void {
+    this.http.get<any>(`${environment.apiBaseUrl}/Clients`, { params: { page: 1, pageSize: 1000 } }).subscribe({
+      next: res => {
+        const rows = asList(res);
+        const total = typeof res?.total === 'number' ? res.total : (typeof res?.totalCount === 'number' ? res.totalCount : rows.length);
+        const assigned = rows.filter(r => !!r.assignedTo).length;
+        const base: Kpi[] = [
+          { key: 'total', label: 'Total Clients', value: total, icon: 'groups' },
+          { key: 'assigned', label: 'Assigned', value: assigned, icon: 'assignment_ind' },
+          { key: 'unassigned', label: 'Unassigned', value: rows.length - assigned, icon: 'person_off' },
+        ];
+        this.stats = [...base, ...statusKpis(rows)].map((k, i) => ({ ...k, color: i % 2 ? 'accent' : 'primary' }));
+        this.loading = false;
+      },
+      error: err => {
+        console.error('[DashboardClients] load failed', err);
+        this.error = 'Could not load clients.';
+        this.loading = false;
+      }
+    });
+  }
 }

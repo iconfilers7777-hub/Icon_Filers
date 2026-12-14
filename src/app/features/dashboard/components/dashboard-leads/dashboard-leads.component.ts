@@ -1,25 +1,46 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { environment } from 'src/environment/environment';
+import { Kpi, asList, statusKpis } from 'src/app/core/utils/dashboard-kpis';
 
+/** Lead KPIs computed from GET /Clients/Get-uploaded-clients. */
 @Component({
   selector: 'app-dashboard-leads',
   templateUrl: './dashboard-leads.component.html',
   styleUrls: ['./dashboard-leads.component.scss']
 })
-export class DashboardLeadsComponent {
-stats = [
-    { label: 'New Leads', value: 128, meta: 'Added this week', icon: 'person_add', color: 'primary', progress: 75, trend: 12 },
-    { label: 'Qualified Leads', value: 64, meta: 'Ready for follow-up', icon: 'verified_user', color: 'accent', progress: 50, trend: -5 },
-    { label: 'Converted', value: 32, meta: 'Deals closed', icon: 'check_circle', color: 'primary', progress: 30, trend: 8 },
-    { label: 'Lost', value: 16, meta: 'Not interested', icon: 'cancel', color: 'warn', progress: 15, trend: -3 }
-  ];
+export class DashboardLeadsComponent implements OnInit {
+  stats: (Kpi & { color: string; meta: string })[] = [];
+  recentLeads: { name: string; email: string; status: string; team: string }[] = [];
+  leadCols = ['name', 'email', 'status', 'team'];
+  loading = true;
+  error = '';
 
-  recentLeads = [
-    { name: 'Ravi Kumar', email: 'ravi@test.com', status: 'Qualified', date: new Date() },
-    { name: 'Anita Sharma', email: 'anita@test.com', status: 'Converted', date: new Date() },
-    { name: 'Manoj Verma', email: 'manoj@test.com', status: 'Lost', date: new Date() },
-    { name: 'Sneha Patil', email: 'sneha@test.com', status: 'Qualified', date: new Date() },
-    { name: 'Vikas Rao', email: 'vikas@test.com', status: 'New', date: new Date() }
-  ];
+  constructor(private http: HttpClient) {}
 
-  leadCols = ['name', 'email', 'status', 'date'];
+  ngOnInit(): void {
+    this.http.get<any>(`${environment.apiBaseUrl}/Clients/Get-uploaded-clients`).subscribe({
+      next: res => {
+        const rows = asList(res);
+        const total: Kpi = { key: 'total', label: 'Total Leads', value: rows.length, icon: 'person_search' };
+        this.stats = [total, ...statusKpis(rows)].map((k, i) => ({
+          ...k,
+          color: i % 2 ? 'accent' : 'primary',
+          meta: i === 0 ? 'All uploaded leads' : `${rows.length ? Math.round((+k.value / rows.length) * 100) : 0}% of leads`
+        }));
+        this.recentLeads = rows.slice(-5).reverse().map((r: any) => ({
+          name: r.name ?? '',
+          email: r.email ?? '',
+          status: r.status ?? '—',
+          team: r.assignedUserName ?? r.team ?? 'Unassigned'
+        }));
+        this.loading = false;
+      },
+      error: err => {
+        console.error('[DashboardLeads] load failed', err);
+        this.error = 'Could not load leads.';
+        this.loading = false;
+      }
+    });
+  }
 }

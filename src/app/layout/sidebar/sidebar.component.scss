@@ -16,33 +16,6 @@
   overflow-x: hidden !important;          /* 👈 add this */
 }
 
-.sidebar-nav {
-  flex: 1;
-  overflow-y: auto;
-  overflow-x: hidden;          /* 👈 add this */
-  padding: 8px 6px 12px;
-  background: linear-gradient(180deg, #020617 0, #020617 45%, #020617 100%);
-}
-
-.sidebar-nav {
-  /* ... existing styles ... */
-
-  /* Make inner content flex so icon + text are on one row */
-  .mat-mdc-list-item-unscoped-content {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-  }
-
-  .mdc-list-item__primary-text {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-  }
-}
-
 /* Brand header */
 .sidebar-brand {
   display: flex;
@@ -74,21 +47,25 @@
 .brand-meta {
   display: flex;
   flex-direction: column;
+  align-items: center;
   overflow: hidden;
-}
-
-.brand-name {
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: 0.03em;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  overflow: hidden;
+  text-align: center;
 }
 
 .brand-tagline {
+  font-size: 14px;
+  color: #f1f5f9;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.brand-role {
+  margin-top: 2px;
   font-size: 11px;
-  color: #9ca3af;
+  letter-spacing: .04em;
+  color: #94a3b8;
 }
 
 /* Navigation area */
@@ -96,92 +73,49 @@
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 8px 6px 12px;
-  background: linear-gradient(180deg, #020617 0, #020617 45%, #020617 100%);
-
-  /* make inner list content flex: icon + text perfectly centered */
-  .mat-mdc-list-item-unscoped-content,
-  .mdc-list-item__primary-text {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-  }
-
-  .mat-list-item,
-  .mat-mdc-list-item,
-  a.mat-list-item.menu-item {
-    display: flex !important;
-    align-items: center !important;
-    padding: 8px 10px !important;
-    margin: 2px 6px;
-    height: 42px;
-    border-radius: 999px;
-    cursor: pointer;
-    text-decoration: none;
-    color: #e5e7eb !important;
-    transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
-  }
-
-  .menu-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 20px;
-    line-height: 1;          /* fixes vertical centering */
-    color: #9ca3af !important;
-    flex-shrink: 0;
-    transform: translateY(1px); /* tiny nudge down; tweak 0–2px if needed */
-  }
-
-  .title {
-    font-size: 14px;
-    font-weight: 500;
-    color: #e5e7eb !important;
-  }
-
-  .mat-list-item:hover,
-  .mat-mdc-list-item:hover,
-  a.mat-list-item.menu-item:hover {
-    background: rgba(148, 163, 184, 0.18);
-    transform: translateX(2px);
-  }
-
-  .active-link {
-    background: linear-gradient(90deg, #1d4ed8, #22c55e);
-    color: #f9fafb !important;
-    font-weight: 600;
-    margin: 4px 6px;
-    box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.35), 0 12px 20px rgba(15, 23, 42, 0.8);
-    transform: translateX(3px);
-  }
-
-  .active-link .menu-icon {
-    color: #ffffff !important;
-    transform: translateY(1px); /* keep same nudge on active */
-  }
-
-  .active-link .title {
-    color: #ffffff !important;
-  }
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  text-decoration: none;
+  color: #cbd5e1;
+  transition: background .15s, color .15s;
 
-/* Optional child menu styling if you later add nested items */
-.child-links {
-  margin-left: 32px;
-  margin-top: 4px;
-
-  a.mat-list-item {
-    font-size: 13px;
-    height: 32px;
-    padding-left: 6px !important;
-    color: #9ca3af;
-    border-radius: 999px;
-  }
-
-  a.mat-list-item:hover {
-    background: rgba(148, 163, 184, 0.15);
-    color: #f9fafb;
-  }
+  &:hover { background: rgba(148, 163, 184, .14); color: #fff; }
+  &:focus-visible { outline: 2px solid #818cf8; outline-offset: 2px; }
 }
+
+.menu-icon {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  font-size: 22px;
+  line-height: 22px;
+  color: #94a3b8;
+}
+
+.title {
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.active-link {
+  color: #fff;
+  font-weight: 600;
+  background: linear-gradient(90deg, #4f46e5, #7c3aed);
+  box-shadow: 0 8px 18px rgba(79, 70, 229, .35);
+  .menu-icon { color: #fff; }
+}
+

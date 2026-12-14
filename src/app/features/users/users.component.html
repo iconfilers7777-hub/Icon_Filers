@@ -64,10 +64,10 @@
       <ng-container matColumnDef="actions">
         <th mat-header-cell *matHeaderCellDef class="actions-header">Actions</th>
         <td mat-cell *matCellDef="let row" class="actions-cell">
-          <button mat-icon-button color="primary" matTooltip="Edit User">
+          <button mat-icon-button color="primary" matTooltip="Edit User" (click)="openEditUserDialog(row)">
             <mat-icon>edit</mat-icon>
           </button>
-          <button mat-icon-button color="warn" matTooltip="Delete User">
+          <button mat-icon-button color="warn" matTooltip="Delete User" (click)="deleteUser(row)">
             <mat-icon>delete</mat-icon>
           </button>
         </td>
@@ -89,7 +89,7 @@
 <!-- ✅ Add User Dialog -->
 <ng-template #addUserDialog>
   <div class="dialog-container">
-    <h2 class="dialog-title">Add User</h2>
+    <h2 class="dialog-title">{{ editingId ? 'Edit User' : 'Add User' }}</h2>
 
     <form [formGroup]="userForm" class="user-form">
       <div class="form-grid">
@@ -131,7 +131,7 @@
           </mat-select>
         </mat-form-field>
 
-        <mat-form-field appearance="outline">
+        <mat-form-field appearance="outline" *ngIf="!editingId">
           <mat-label>Password</mat-label>
           <input matInput type="password" formControlName="password" required />
         </mat-form-field>
@@ -140,7 +140,7 @@
 
     <div class="dialog-actions">
       <button mat-stroked-button color="warn" mat-dialog-close>Cancel</button>
-      <button mat-flat-button color="primary" (click)="createUser()" [disabled]="userForm.invalid">
+      <button mat-flat-button color="primary" (click)="saveUser()" [disabled]="userForm.invalid">
         Save
       </button>
     </div>

@@ -6,30 +6,41 @@
 
   <div class="spacer"></div>
 
-  <!-- Notifications -->
-  <button
-    mat-icon-button
-    [matBadge]="notifications.length"
-    matBadgeColor="warn"
-    class="notif-btn"
-    aria-label="Notifications">
-    <mat-icon>notifications</mat-icon>
+  <!-- Notifications (no fake count until real notifications exist) -->
+  <button mat-icon-button class="notif-btn" aria-label="Notifications">
+    <mat-icon>notifications_none</mat-icon>
   </button>
 
-  <!-- User menu -->
-  <button mat-button [matMenuTriggerFor]="userMenu" class="user-btn">
-    <!-- <img
-      src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSnhswBymc7nkqO5YqTtvsZILa17mgK5Ar7UA&s"
-      alt="avatar"
-      class="avatar" /> -->
-    <span class="username">{{ username }}</span>
+  <!-- User dropdown -->
+  <button class="user-btn" [matMenuTriggerFor]="userMenu" aria-label="Account menu">
+    <span class="avatar">{{ initials }}</span>
+    <span class="user-text">
+      <span class="username">{{ username }}</span>
+      <span class="role">{{ roleLabel }}</span>
+    </span>
+    <mat-icon class="chevron">expand_more</mat-icon>
   </button>
 
-  <mat-menu #userMenu="matMenu">
-    <button mat-menu-item><mat-icon>person</mat-icon> Profile</button>
-    <button mat-menu-item><mat-icon>settings</mat-icon> Settings</button>
-    <button mat-menu-item (click)="logout()">
-      <mat-icon>logout</mat-icon> Logout
+  <mat-menu #userMenu="matMenu" xPosition="before" class="user-menu-panel">
+    <div class="menu-head" (click)="$event.stopPropagation()">
+      <span class="avatar lg">{{ initials }}</span>
+      <div class="menu-id">
+        <strong>{{ fullName }}</strong>
+        <small *ngIf="email">{{ email }}</small>
+        <span class="role-chip">{{ roleLabel }}</span>
+      </div>
+    </div>
+    <mat-divider></mat-divider>
+
+    <button mat-menu-item *ngFor="let l of menuLinks" (click)="go(l.path)">
+      <mat-icon>{{ l.icon }}</mat-icon>
+      <span>{{ l.label }}</span>
+    </button>
+
+    <mat-divider></mat-divider>
+    <button mat-menu-item class="logout-item" (click)="logout()">
+      <mat-icon>logout</mat-icon>
+      <span>Logout</span>
     </button>
   </mat-menu>
 </mat-toolbar>

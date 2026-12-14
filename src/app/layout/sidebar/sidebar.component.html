@@ -7,28 +7,22 @@
       </div>
       <div class="brand-meta">
         <div class="brand-tagline"> <strong>{{ userName }}</strong></div>
-        <!-- <small>{{ roleLabel }}</small> -->
+        <small class="brand-role">{{ roleLabel }}</small>
       </div>
     </div>
 
-    <!-- Navigation -->
-    <nav class="sidebar-nav" role="navigation" aria-label="Main menu" >
-      <mat-nav-list>
-        <ng-container *ngFor="let m of menu">
-          <a
-            mat-list-item
-            [routerLink]="m.path"
-            routerLinkActive="active-link"
-            (click)="navigate.emit()"
-            class="menu-item"
-          >
-            <mat-icon class="menu-icon">{{ m.icon }}</mat-icon>
-
-            <span class="title">
-              {{ m.title }}
-            </span>
-          </a>
-        </ng-container>
-      </mat-nav-list>
+    <!-- Navigation (plain links: Material list items wrapped icon/text in inner
+         elements the component styles couldn't reach, which mis-aligned the icons) -->
+    <nav class="sidebar-nav" role="navigation" aria-label="Main menu">
+      <a
+        *ngFor="let m of menu"
+        class="menu-item"
+        [routerLink]="m.path"
+        routerLinkActive="active-link"
+        (click)="navigate.emit()"
+      >
+        <mat-icon class="menu-icon">{{ m.icon }}</mat-icon>
+        <span class="title">{{ m.title }}</span>
+      </a>
     </nav>
   </div>

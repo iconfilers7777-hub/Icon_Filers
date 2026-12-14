@@ -35,6 +35,11 @@ export class ClientService {
     );
   }
 
+  /** Swagger: POST /Auth/change-password { oldPassword, newPassword } (requires login). */
+  changePassword(oldPassword: string, newPassword: string) {
+    return this.http.post(`${environment.apiBaseUrl}/Auth/change-password`, { oldPassword, newPassword });
+  }
+
   // environment.apiBaseUrl should be: https://iconfilers.club/IconFilers/api
   private apiBase = environment.apiBaseUrl.replace(/\/+$/, '');
 

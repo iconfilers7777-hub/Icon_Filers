@@ -48,6 +48,7 @@ export class UsersComponent implements OnInit, AfterViewInit {
   dataSource = new MatTableDataSource<User>([]);
   userForm!: FormGroup;
   loading = false;
+  editingId: string | null = null;
 
   // pagination (client-side here)
   totalUsers = 0;
@@ -127,11 +128,110 @@ export class UsersComponent implements OnInit, AfterViewInit {
 
   /** 🔹 Open Add User Dialog */
   openAddUserDialog(): void {
+    this.editingId = null;
+    this.userForm.reset({ role: 'User', targetAmount: 0, discountAmount: 0 });
+    this.userForm.get('password')?.setValidators(Validators.required);
+    this.userForm.get('password')?.updateValueAndValidity();
     this.dialog.open(this.addUserDialog, {
       width: '520px',
       height: 'fit-content',
       disableClose: true,
       panelClass: 'custom-user-dialog'
+    });
+  }
+
+  /** 🔹 Open the same dialog in edit mode (PUT /Users/{id}) */
+  openEditUserDialog(user: User): void {
+    if (!user.id) return;
+    this.editingId = user.id;
+    this.userForm.reset({
+      firstName: user.firstName || '',
+      lastName: user.lastName || '',
+      email: user.email || '',
+      phone: user.phone || '',
+      password: '',
+      deskNumber: user.deskNumber || '',
+      whatsAppNumber: user.whatsAppNumber || '',
+      role: user.role || 'User',
+      reportsTo: user.reportsTo || '',
+      teamName: user.teamName || '',
+      targetAmount: user.targetAmount ?? 0,
+      discountAmount: user.discountAmount ?? 0
+    });
+    // password is not part of UpdateUserRequest
+    this.userForm.get('password')?.clearValidators();
+    this.userForm.get('password')?.updateValueAndValidity();
+    this.dialog.open(this.addUserDialog, {
+      width: '520px',
+      height: 'fit-content',
+      disableClose: true,
+      panelClass: 'custom-user-dialog'
+    });
+  }
+
+  saveUser(): void {
+    if (this.editingId) this.updateUser(); else this.createUser();
+  }
+
+  /** 🔹 Update User — PUT /Users/{id} with UpdateUserRequest */
+  updateUser(): void {
+    if (this.userForm.invalid || !this.editingId) {
+      this.userForm.markAllAsTouched();
+      return;
+    }
+    const v = this.userForm.value;
+    const payload = {
+      id: this.editingId,
+      firstName: v.firstName,
+      lastName: v.lastName,
+      email: v.email,
+      phone: v.phone || '',
+      deskNumber: v.deskNumber || '',
+      whatsAppNumber: v.whatsAppNumber || '',
+      role: v.role || 'User',
+      reportsTo: v.reportsTo || null,
+      teamName: v.teamName || null,
+      targetAmount: Number(v.targetAmount) || 0,
+      discountAmount: Number(v.discountAmount) || 0
+    };
+    this.loading = true;
+    this.http.put(`${this.usersBaseUrl}/${this.editingId}`, payload, {
+      headers: this.authService.getAuthHeaders()
+    }).subscribe({
+      next: () => {
+        this.loading = false;
+        this.dialog.closeAll();
+        this.editingId = null;
+        this.loadUsers();
+        this.showBanner('✅ User updated successfully!');
+      },
+      error: (err) => {
+        this.loading = false;
+        console.error('❌ Error updating user:', err);
+        this.showBanner(`❌ ${err.error?.title || err.error?.message || 'Update failed (HTTP ' + (err.status ?? '?') + ')'}`, true);
+      }
+    });
+  }
+
+  /** 🔹 Delete User — DELETE /Users/{id} */
+  deleteUser(user: User): void {
+    if (!user.id) return;
+    const name = [user.firstName, user.lastName].filter(Boolean).join(' ') || user.email;
+    if (!confirm(`Delete user "${name}"? This cannot be undone.`)) return;
+    this.loading = true;
+    this.http.delete(`${this.usersBaseUrl}/${user.id}`, {
+      headers: this.authService.getAuthHeaders()
+    }).subscribe({
+      next: () => {
+        this.loading = false;
+        this.loadUsers();
+        this.showBanner('✅ User deleted');
+      },
+      error: (err) => {
+        this.loading = false;
+        console.error('❌ Error deleting user:', err);
+        this.showBanner(`❌ ${err.error?.title || err.error?.message || 'Delete failed (HTTP ' + (err.status ?? '?') + ')'}`, true);
+      }
     });
   }
 

@@ -1,21 +1,24 @@
 <div class="kra-container">
-  <!-- KPI Section -->
+  <p class="kra-error" *ngIf="error">{{ error }}</p>
+
+  <!-- KPI Section: built from GET Dashboard/admin/dashboard + document counts -->
   <div class="kpi-grid">
     <mat-card *ngFor="let kpi of kpis" class="kpi-card">
       <div class="kpi-header">
-        <mat-icon class="kpi-icon" [ngClass]="kpi.color">{{ kpi.icon }}</mat-icon>
+        <mat-icon class="kpi-icon primary">{{ kpi.icon }}</mat-icon>
         <span class="kpi-label">{{ kpi.label }}</span>
       </div>
-      <div class="kpi-value" [ngClass]="kpi.color">{{ kpi.value }}</div>
-      <div class="kpi-meta">{{ kpi.meta }}</div>
+      <div class="kpi-value primary">{{ kpi.value | number }}</div>
+    </mat-card>
+    <mat-card *ngIf="loading" class="kpi-card">
+      <div class="kpi-meta">Loading…</div>
     </mat-card>
   </div>
 
-  <!-- Chart Section -->
-  <mat-card class="chart-card">
+  <!-- Chart only when the API returns a payments series -->
+  <mat-card class="chart-card" [hidden]="!hasSeries">
     <div class="chart-header">
       <h3>Payments Overview</h3>
-      <button mat-stroked-button color="primary">View More</button>
     </div>
     <canvas #paymentsChart></canvas>
   </mat-card>

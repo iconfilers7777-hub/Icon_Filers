@@ -1,59 +1,119 @@
-<div class="profile-page">
+<div class="account-page">
 
-  <!-- Left: profile summary card -->
-  <section class="profile-summary-card">
-    <div class="profile-header">
-      <div class="avatar-circle">
-        <span>{{ fullName | slice:0:1 | uppercase }}</span>
-      </div>
-
-      <div class="name-block">
-        <h2 class="name">{{ fullName }}</h2>
+  <!-- Header -->
+  <section class="account-hero">
+    <span class="avatar">{{ initials }}</span>
+    <div class="hero-text">
+      <span class="eyebrow">Profile &amp; Settings</span>
+      <h2>{{ fullName }}</h2>
+      <p>
+        <mat-icon>mail_outline</mat-icon>{{ email || 'Email not set' }}
         <span class="role-chip">{{ roleLabel }}</span>
-      </div>
-    </div>
-
-    <div class="divider"></div>
-
-    <div class="profile-info">
-      <div class="info-row">
-        <div class="info-label">
-          <mat-icon>email</mat-icon>
-          <span>Email</span>
-        </div>
-        <div class="info-value">{{ email || 'Not set' }}</div>
-      </div>
-
-      <div class="info-row">
-        <div class="info-label">
-          <mat-icon>badge</mat-icon>
-          <span>User ID</span>
-        </div>
-        <div class="info-value">{{ userId || '—' }}</div>
-      </div>
-
-      <div class="info-row">
-        <div class="info-label">
-          <mat-icon>account_circle</mat-icon>
-          <span>Display Name</span>
-        </div>
-        <div class="info-value">{{ fullName || 'User' }}</div>
-      </div>
-    </div>
-
-    <div class="profile-footer">
-      <div class="meta-pill">
-        <mat-icon>verified_user</mat-icon>
-        <span>Profile Secure</span>
-      </div>
-      <button mat-stroked-button color="primary" type="button">
-        <mat-icon>edit</mat-icon>
-        Edit Profile
-      </button>
+      </p>
     </div>
   </section>
 
-  <!-- Right: editable form goes here later -->
-  <!-- <section class="profile-form-card">...</section> -->
+  <div class="account-grid">
 
+    <!-- Personal details -->
+    <section class="card">
+      <header class="card-head">
+        <mat-icon>person_outline</mat-icon>
+        <div>
+          <h3>Personal details</h3>
+          <p>Keep your contact information up to date.</p>
+        </div>
+      </header>
+
+      <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" class="form-grid">
+        <mat-form-field appearance="outline">
+          <mat-label>First name</mat-label>
+          <input matInput formControlName="firstName" autocomplete="given-name" />
+          <mat-error>First name is required</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Last name</mat-label>
+          <input matInput formControlName="lastName" autocomplete="family-name" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="span-2">
+          <mat-label>Email</mat-label>
+          <input matInput type="email" formControlName="email" autocomplete="email" />
+          <mat-error>Enter a valid email</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Phone</mat-label>
+          <input matInput type="tel" formControlName="phone" autocomplete="tel" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>WhatsApp number</mat-label>
+          <input matInput type="tel" formControlName="whatsAppNumber" />
+        </mat-form-field>
+
+        <div class="actions span-2">
+          <button mat-stroked-button type="button" (click)="resetProfile()"
+                  [disabled]="loading || profileForm.pristine">Cancel</button>
+          <button mat-flat-button color="primary" type="submit"
+                  [disabled]="loading || profileForm.pristine">
+            {{ loading ? 'Saving…' : 'Save changes' }}
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Security -->
+    <section class="card">
+      <header class="card-head">
+        <mat-icon>lock_outline</mat-icon>
+        <div>
+          <h3>Security</h3>
+          <p>Change the password you use to sign in.</p>
+        </div>
+      </header>
+
+      <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" class="form-grid one-col">
+        <mat-form-field appearance="outline">
+          <mat-label>Current password</mat-label>
+          <input matInput [type]="hideOld ? 'password' : 'text'" formControlName="oldPassword"
+                 autocomplete="current-password" />
+          <button mat-icon-button matSuffix type="button" (click)="hideOld = !hideOld"
+                  [attr.aria-label]="hideOld ? 'Show password' : 'Hide password'">
+            <mat-icon>{{ hideOld ? 'visibility_off' : 'visibility' }}</mat-icon>
+          </button>
+          <mat-error>Current password is required</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>New password</mat-label>
+          <input matInput [type]="hideNew ? 'password' : 'text'" formControlName="newPassword"
+                 autocomplete="new-password" />
+          <button mat-icon-button matSuffix type="button" (click)="hideNew = !hideNew"
+                  [attr.aria-label]="hideNew ? 'Show password' : 'Hide password'">
+            <mat-icon>{{ hideNew ? 'visibility_off' : 'visibility' }}</mat-icon>
+          </button>
+          <mat-hint>At least 6 characters</mat-hint>
+          <mat-error>At least 6 characters</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Confirm new password</mat-label>
+          <input matInput [type]="hideNew ? 'password' : 'text'" formControlName="confirmPassword"
+                 autocomplete="new-password" />
+        </mat-form-field>
+        <p class="form-error" *ngIf="passwordForm.hasError('mismatch') && passwordForm.get('confirmPassword')?.touched">
+          Passwords don’t match
+        </p>
+
+        <div class="actions">
+          <button mat-flat-button color="primary" type="submit" [disabled]="pwLoading">
+            {{ pwLoading ? 'Updating…' : 'Update password' }}
+          </button>
+        </div>
+      </form>
+    </section>
+
+  </div>
 </div>

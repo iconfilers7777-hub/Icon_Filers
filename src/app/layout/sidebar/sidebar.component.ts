@@ -53,8 +53,7 @@ roleLabel = '';     // optional
     return [
       { title: 'Dashboard', icon: 'dashboard', path: '/client/dashboard' },
       { title: 'Documents', icon: 'description', path: '/client/documents' }, 
-      { title: 'Profile', icon: 'person', path: '/client/profile' },
-      { title: 'Settings', icon: 'settings', path: '/client/settings' },
+      { title: 'Profile & Settings', icon: 'manage_accounts', path: '/client/profile' },
       // add more client routes later
     ];
   }

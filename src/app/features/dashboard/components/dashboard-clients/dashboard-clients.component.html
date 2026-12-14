@@ -1,8 +1,10 @@
+<p class="widget-note" *ngIf="loading">Loading…</p>
+<p class="widget-note err" *ngIf="error">{{ error }}</p>
 <div class="kpi-grid">
   <mat-card *ngFor="let s of stats" class="kpi-card">
     <mat-icon [color]="s.color">{{ s.icon }}</mat-icon>
     <div class="info">
-      <div class="value">{{ s.value }}</div>
+      <div class="value">{{ s.value | number }}</div>
       <div class="label">{{ s.label }}</div>
     </div>
   </mat-card>

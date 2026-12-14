@@ -2,6 +2,12 @@ import { Component, Output, EventEmitter, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../auth/auth.service';
 
+interface UserMenuLink {
+  label: string;
+  icon: string;
+  path: string;
+}
+
 @Component({
   selector: 'app-topbar',
   templateUrl: './topbar.component.html',
@@ -10,18 +16,12 @@ import { AuthService } from '../../auth/auth.service';
 export class TopbarComponent implements OnInit {
   @Output() menuClick = new EventEmitter<void>();
 
-  username = '';  // 👈 will be set from user
-  teams = [
-    { id: 't1', name: 'All Teams' },
-    { id: 't2', name: 'Tax Filing' },
-    { id: 't3', name: 'Audit' }
-  ];
-  selectedTeam = 't1';
-
-  notifications = [
-    { id: 1, text: 'Payment received from Ravi', time: '2h' },
-    { id: 2, text: 'New lead: Anita', time: '6h' }
-  ];
+  username = '';   // first name shown in the bar
+  fullName = '';
+  email = '';
+  initials = 'U';
+  roleLabel = '';
+  menuLinks: UserMenuLink[] = [];
 
   constructor(
     private authService: AuthService,
@@ -29,15 +29,42 @@ export class TopbarComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
+    const user = this.authService.getUser();
+    const role = this.authService.getRole();
+
     this.username = this.authService.getUserName() || 'User';
+    this.fullName = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || this.username;
+    this.email = user?.email || '';
+    this.initials =
+      ((user?.firstName?.[0] || '') + (user?.lastName?.[0] || '')).toUpperCase() ||
+      this.username[0]?.toUpperCase() || 'U';
+
+    this.roleLabel = role === 'admin' ? 'Admin' : role === 'team' ? 'Team Member' : 'Client';
+
+    // Links that exist for each role
+    if (role === 'admin') {
+      this.menuLinks = [
+        { label: 'Dashboard', icon: 'dashboard', path: '/admin/dashboard' },
+        { label: 'Settings', icon: 'settings', path: '/admin/settings' }
+      ];
+    } else if (role === 'team') {
+      this.menuLinks = [
+        { label: 'My Profile', icon: 'person', path: '/teams/profile' },
+        { label: 'Settings', icon: 'settings', path: '/teams/settings' }
+      ];
+    } else {
+      this.menuLinks = [
+        { label: 'Profile & Settings', icon: 'manage_accounts', path: '/client/profile' }
+      ];
+    }
   }
 
   onMenuClick() {
     this.menuClick.emit();
   }
 
-  onTeamChange(v: any) {
-    // keep local for now; later call service
+  go(path: string) {
+    this.router.navigateByUrl(path);
   }
 
   logout() {

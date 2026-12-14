@@ -1,1 +1,39 @@
-<p>team dashboard works!</p>
+<div class="team-dash">
+  <section class="hero">
+    <div>
+      <span class="eyebrow">Team workspace</span>
+      <h2>Welcome back, {{ userName }}!</h2>
+      <p>Here's a summary of your assigned clients.</p>
+    </div>
+    <a class="hero-btn" routerLink="/teams/clients"><mat-icon>groups</mat-icon> My clients</a>
+  </section>
+
+  <p class="note err" *ngIf="error">{{ error }}</p>
+  <p class="note" *ngIf="loading">Loading…</p>
+
+  <div class="kpis">
+    <div class="kpi" *ngFor="let k of kpis">
+      <span class="kpi-icon"><mat-icon>{{ k.icon }}</mat-icon></span>
+      <div>
+        <div class="kpi-label">{{ k.label }}</div>
+        <div class="kpi-value">{{ k.value | number }}</div>
+      </div>
+    </div>
+  </div>
+
+  <section class="card">
+    <header><mat-icon>history</mat-icon><h3>Recently assigned</h3></header>
+    <div class="empty" *ngIf="!loading && !recent.length">No clients assigned to you yet.</div>
+    <ul class="list" *ngIf="recent.length">
+      <li *ngFor="let r of recent">
+        <span class="avatar">{{ (r.name || '?').charAt(0) | uppercase }}</span>
+        <div class="who">
+          <strong>{{ r.name }}</strong>
+          <span>{{ r.email }}<ng-container *ngIf="r.phone"> · {{ r.phone }}</ng-container></span>
+        </div>
+        <span class="chip">{{ r.status }}</span>
+        <span class="date" *ngIf="r.assignedAt">{{ r.assignedAt | date:'mediumDate' }}</span>
+      </li>
+    </ul>
+  </section>
+</div>

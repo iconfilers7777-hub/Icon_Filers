@@ -216,6 +216,8 @@ ngOnInit(): void {
      error: (err) => {
        this.uploading = false;
        console.error('[DocumentsComponent] upload ERROR', err);
+        const e = err?.error;
+        alert('Upload failed: ' + ((typeof e === 'string' && e) || e?.message || e?.title || (err?.status === 401 ? 'session expired, please log in again' : 'please try again')));
      },
    });
  }
